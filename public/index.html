@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Biblioteca Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #F7F4EE;
+      --surface:   #FFFFFF;
+      --border:    #E2DDD5;
+      --border2:   #C8C2B8;
+      --text:      #1A1714;
+      --muted:     #6B6560;
+      --faint:     #9B958E;
+      --accent:    #2D5016;
+      --accent-bg: #EEF4E8;
+      --amber:     #92520A;
+      --amber-bg:  #FDF3E3;
+      --red:       #8B1F1F;
+      --red-bg:    #FDEAEA;
+      --blue:      #1A3F6F;
+      --blue-bg:   #E8F0FA;
+      --serif:     'DM Serif Display', Georgia, serif;
+      --sans:      'DM Sans', system-ui, sans-serif;
+      --radius:    10px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ─────────────────────────────────── */
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .logo {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-title {
+      font-family: var(--serif);
+      font-size: 20px;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .logo-sub { font-size: 12px; color: var(--faint); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    nav { padding: 16px 12px; flex: 1; }
+    .nav-label { font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: 0.06em; text-transform: uppercase; padding: 0 12px; margin: 16px 0 6px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: var(--radius);
+      cursor: pointer; color: var(--muted); font-size: 14px;
+      transition: all 0.15s; border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
+    .nav-item svg { flex-shrink: 0; opacity: 0.7; }
+    .nav-item.active svg { opacity: 1; }
+    .badge-count {
+      margin-left: auto; background: var(--accent); color: white;
+      font-size: 11px; font-weight: 500; border-radius: 20px;
+      padding: 1px 7px; min-width: 20px; text-align: center;
+    }
+
+    .main { flex: 1; overflow-y: auto; }
+
+    .page { display: none; padding: 40px 48px; max-width: 1100px; }
+    .page.active { display: block; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-title { font-family: var(--serif); font-size: 32px; color: var(--text); }
+    .page-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+    /* ── Stats ──────────────────────────────────── */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 36px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 22px;
+    }
+    .stat-label { font-size: 12px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .stat-val { font-family: var(--serif); font-size: 36px; color: var(--text); line-height: 1; }
+    .stat-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Cards grid ─────────────────────────────── */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+    .book-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 22px;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .book-card:hover { border-color: var(--border2); box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+
+    .book-title { font-family: var(--serif); font-size: 17px; line-height: 1.3; }
+    .book-meta { font-size: 13px; color: var(--muted); }
+    .book-isbn { font-size: 12px; color: var(--faint); font-family: monospace; }
+    .author-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .author-tag {
+      font-size: 12px; padding: 3px 10px; border-radius: 20px;
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+    }
+
+    /* ── Badges ─────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px;
+    }
+    .badge-green  { background: var(--accent-bg); color: var(--accent); }
+    .badge-amber  { background: var(--amber-bg);  color: var(--amber); }
+    .badge-red    { background: var(--red-bg);    color: var(--red); }
+    .badge-blue   { background: var(--blue-bg);   color: var(--blue); }
+    .badge-gray   { background: var(--bg);        color: var(--muted); border: 1px solid var(--border); }
+
+    /* ── Person cards ───────────────────────────── */
+    .person-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 20px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: var(--accent-bg); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--serif); font-size: 16px; flex-shrink: 0;
+    }
+    .avatar.amber { background: var(--amber-bg); color: var(--amber); }
+    .person-name { font-weight: 500; font-size: 15px; }
+    .person-sub  { font-size: 13px; color: var(--muted); }
+
+    /* ── Préstamos list ─────────────────────────── */
+    .prestamo-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 22px;
+      display: flex; align-items: flex-start; gap: 16px;
+      margin-bottom: 10px; transition: border-color 0.15s;
+    }
+    .prestamo-item:hover { border-color: var(--border2); }
+    .prestamo-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--blue-bg); color: var(--blue);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .prestamo-icon.vencido { background: var(--red-bg); color: var(--red); }
+    .prestamo-info { flex: 1; }
+    .prestamo-libro { font-weight: 500; font-size: 15px; margin-bottom: 2px; }
+    .prestamo-usuario { font-size: 13px; color: var(--muted); }
+    .prestamo-dates { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--faint); }
+    .prestamo-actions { display: flex; align-items: center; }
+
+    /* ── Forms ──────────────────────────────────── */
+    .form-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 28px 30px; max-width: 560px;
+    }
+    .form-title { font-family: var(--serif); font-size: 20px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; font-weight: 500; }
+    .form-input, .form-select {
+      width: 100%; padding: 10px 14px;
+      border: 1px solid var(--border); border-radius: var(--radius);
+      font-family: var(--sans); font-size: 14px; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,80,22,0.08);
+      background: var(--surface);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .checkbox-list {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px; max-height: 150px; overflow-y: auto;
+    }
+    .checkbox-item { display: flex; align-items: center; gap: 8px; padding: 5px 6px; cursor: pointer; border-radius: 6px; }
+    .checkbox-item:hover { background: var(--surface); }
+    .checkbox-item input { accent-color: var(--accent); width: 15px; height: 15px; }
+    .checkbox-item span { font-size: 13px; color: var(--text); }
+
+    /* ── Buttons ─────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 20px; border-radius: var(--radius);
+      font-family: var(--sans); font-size: 14px; font-weight: 500;
+      cursor: pointer; border: none; transition: all 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #233D11; }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid #E8BBBB; font-size: 13px; padding: 6px 14px; }
+    .btn-danger:hover { background: var(--red-bg); }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+    /* ── Divider ─────────────────────────────────── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 32px 0; }
+
+    /* ── Empty state ─────────────────────────────── */
+    .empty { text-align: center; padding: 48px 24px; color: var(--faint); }
+    .empty-icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-text { font-size: 15px; }
+
+    /* ── Toast ───────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--text); color: white;
+      padding: 12px 20px; border-radius: var(--radius);
+      font-size: 14px; font-weight: 400;
+      transform: translateY(80px); opacity: 0; transition: all 0.25s;
+      z-index: 1000; max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.err  { background: var(--red); }
+    #toast.ok   { background: var(--accent); }
+
+    /* ── Loading ─────────────────────────────────── */
+    .loading { color: var(--faint); font-size: 13px; padding: 20px 0; }
+
+    /* ── Section header ──────────────────────────── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-title { font-family: var(--serif); font-size: 22px; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ─── Sidebar ─────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Biblioteca<br>Digital</div>
+      <div class="logo-sub">Sistema ORM</div>
+    </div>
+    <nav>
+      <button class="nav-item active" onclick="goto('dashboard')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+
+      <div class="nav-label">Catálogo</div>
+      <button class="nav-item" onclick="goto('libros')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Libros
+        <span class="badge-count" id="cnt-libros">—</span>
+      </button>
+      <button class="nav-item" onclick="goto('autores')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Autores
+      </button>
+      <button class="nav-item" onclick="goto('usuarios')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Usuarios
+      </button>
+
+      <div class="nav-label">Operaciones</div>
+      <button class="nav-item" onclick="goto('prestamos')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Préstamos activos
+        <span class="badge-count" id="cnt-prestamos">—</span>
+      </button>
+      <button class="nav-item" onclick="goto('nuevo-prestamo')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nuevo préstamo
+      </button>
+      <button class="nav-item" onclick="goto('nuevo-libro')">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Registrar libro
+      </button>
+    </nav>
+  </aside>
+
+  <!-- ─── Main content ─────────────────────────────────── -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-sub">Resumen general del sistema</p>
+      </div>
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Libros activos</div>
+          <div class="stat-val" id="s-libros">—</div>
+          <div class="stat-desc">en catálogo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Autores</div>
+          <div class="stat-val" id="s-autores">—</div>
+          <div class="stat-desc">registrados</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Usuarios</div>
+          <div class="stat-val" id="s-usuarios">—</div>
+          <div class="stat-desc">activos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Préstamos</div>
+          <div class="stat-val" id="s-prestamos">—</div>
+          <div class="stat-desc">activos ahora</div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2 class="section-title">Préstamos activos</h2>
+      </div>
+      <div id="dash-prestamos"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- LIBROS -->
+    <div class="page" id="page-libros">
+      <div class="page-header">
+        <h1 class="page-title">Libros</h1>
+        <p class="page-sub">Catálogo de libros activos</p>
+      </div>
+      <div class="cards-grid" id="libros-grid"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- AUTORES -->
+    <div class="page" id="page-autores">
+      <div class="page-header">
+        <h1 class="page-title">Autores</h1>
+      </div>
+      <div class="cards-grid" id="autores-grid"><div class="loading">Cargando...</div></div>
+      <hr class="divider">
+      <div class="form-section">
+        <h3 class="form-title">Agregar autor</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nombre</label>
+            <input class="form-input" id="a-nombre" placeholder="Gabriel">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Apellido</label>
+            <input class="form-input" id="a-apellido" placeholder="García Márquez">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nacionalidad</label>
+          <input class="form-input" id="a-nac" placeholder="Colombiana">
+        </div>
+        <button class="btn btn-primary" onclick="crearAutor()">Crear autor</button>
+      </div>
+    </div>
+
+    <!-- USUARIOS -->
+    <div class="page" id="page-usuarios">
+      <div class="page-header">
+        <h1 class="page-title">Usuarios</h1>
+      </div>
+      <div class="cards-grid" id="usuarios-grid"><div class="loading">Cargando...</div></div>
+      <hr class="divider">
+      <div class="form-section">
+        <h3 class="form-title">Agregar usuario</h3>
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <input class="form-input" id="u-nombre" placeholder="Ana Torres">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="u-email" type="email" placeholder="ana@email.com">
+        </div>
+        <button class="btn btn-primary" onclick="crearUsuario()">Crear usuario</button>
+      </div>
+    </div>
+
+    <!-- PRÉSTAMOS -->
+    <div class="page" id="page-prestamos">
+      <div class="page-header">
+        <h1 class="page-title">Préstamos activos</h1>
+        <p class="page-sub">Libros en circulación sin fecha de devolución</p>
+      </div>
+      <div id="prestamos-list"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- NUEVO PRÉSTAMO -->
+    <div class="page" id="page-nuevo-prestamo">
+      <div class="page-header">
+        <h1 class="page-title">Registrar préstamo</h1>
+        <p class="page-sub">Asigna un libro a un usuario</p>
+      </div>
+      <div class="form-section">
+        <div class="form-group">
+          <label class="form-label">Libro</label>
+          <select class="form-select" id="p-libro">
+            <option value="">Cargando libros...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Usuario</label>
+          <select class="form-select" id="p-usuario">
+            <option value="">Cargando usuarios...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Días de préstamo</label>
+          <input class="form-input" id="p-dias" type="number" value="14" min="1" max="60">
+        </div>
+        <button class="btn btn-primary" onclick="registrarPrestamo()">Registrar préstamo</button>
+      </div>
+    </div>
+
+    <!-- REGISTRAR LIBRO -->
+    <div class="page" id="page-nuevo-libro">
+      <div class="page-header">
+        <h1 class="page-title">Registrar libro</h1>
+        <p class="page-sub">Agregar un nuevo libro al catálogo</p>
+      </div>
+      <div class="form-section">
+        <div class="form-group">
+          <label class="form-label">Título</label>
+          <input class="form-input" id="l-titulo" placeholder="Cien años de soledad">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ISBN</label>
+            <input class="form-input" id="l-isbn" placeholder="978-84-376-0494-7">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Año de publicación</label>
+            <input class="form-input" id="l-anio" type="number" placeholder="1967">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Copias disponibles</label>
+          <input class="form-input" id="l-copias" type="number" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Autores</label>
+          <div class="checkbox-list" id="l-autores">
+            <div class="loading">Cargando autores...</div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="registrarLibro()">Registrar libro</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';  // mismo origen — Express sirve el HTML
+
+// ── Navegación ────────────────────────────────────────────
+function goto(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const loaders = { libros: loadLibros, autores: loadAutores, usuarios: loadUsuarios,
+                    prestamos: loadPrestamos, 'nuevo-prestamo': loadSelects,
+                    'nuevo-libro': loadAutoresCheck };
+  if (loaders[page]) loaders[page]();
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 3000);
+}
+
+// ── Fetch helpers ─────────────────────────────────────────
+async function get(url) {
+  const r = await fetch(API + url);
+  return r.json();
+}
+async function post(url, body) {
+  const r = await fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+async function patch(url) {
+  const r = await fetch(API + url, { method: 'PATCH' });
+  return r.json();
+}
+
+// ── Formato de fecha ──────────────────────────────────────
+function hoy() { return new Date().toISOString().split('T')[0]; }
+function vencido(f) { return f < hoy(); }
+
+function copiasBadge(n) {
+  if (n === 0) return '<span class="badge badge-red">Sin copias</span>';
+  if (n === 1) return '<span class="badge badge-amber">Última copia</span>';
+  return `<span class="badge badge-green">${n} copias</span>`;
+}
+
+// ── Inicialización ─────────────────────────────────────────
+async function init() {
+  const [libros, autores, usuarios, prestamos] = await Promise.all([
+    get('/api/libros'), get('/api/autores'), get('/api/usuarios'), get('/api/prestamos')
+  ]);
+  const lCount = libros.ok  ? libros.data.total       || libros.data.length  : 0;
+  const aCount = autores.ok ? autores.data.length      : 0;
+  const uCount = usuarios.ok? usuarios.data.length     : 0;
+  const pCount = prestamos.ok? prestamos.data.length   : 0;
+
+  document.getElementById('s-libros').textContent   = lCount;
+  document.getElementById('s-autores').textContent  = aCount;
+  document.getElementById('s-usuarios').textContent = uCount;
+  document.getElementById('s-prestamos').textContent= pCount;
+  document.getElementById('cnt-libros').textContent  = lCount;
+  document.getElementById('cnt-prestamos').textContent = pCount;
+
+  renderPrestamosIn('dash-prestamos', prestamos.ok ? prestamos.data : []);
+}
+
+// ── LIBROS ─────────────────────────────────────────────────
+async function loadLibros() {
+  const r = await get('/api/libros');
+  const g = document.getElementById('libros-grid');
+  const list = r.ok ? (r.data.libros || r.data) : [];
+  if (!list.length) { g.innerHTML = '<div class="empty"><div class="empty-icon">📚</div><div class="empty-text">No hay libros</div></div>'; return; }
+  g.innerHTML = list.map(l => {
+    const autores = (l.autores || []).map(a => `<span class="author-tag">${a.nombre} ${a.apellido}</span>`).join('');
+    return `<div class="book-card">
+      <div>
+        <div class="book-title">${l.titulo}</div>
+        <div class="book-meta">${l.anio_publicacion || '—'}</div>
+        <div class="book-isbn">${l.isbn}</div>
+      </div>
+      <div class="author-tags">${autores || '<span class="author-tag">Sin autores</span>'}</div>
+      <div>${copiasBadge(l.copias_disponibles)}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── AUTORES ────────────────────────────────────────────────
+async function loadAutores() {
+  const r = await get('/api/autores');
+  const g = document.getElementById('autores-grid');
+  const list = r.ok ? r.data : [];
+  if (!list.length) { g.innerHTML = '<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">No hay autores</div></div>'; return; }
+  g.innerHTML = list.map(a => {
+    const ini = (a.nombre[0] || '') + (a.apellido[0] || '');
+    return `<div class="person-card">
+      <div class="avatar">${ini}</div>
+      <div>
+        <div class="person-name">${a.nombre} ${a.apellido}</div>
+        <div class="person-sub">${a.nacionalidad || 'Sin nacionalidad'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function crearAutor() {
+  const nombre = document.getElementById('a-nombre').value.trim();
+  const apellido = document.getElementById('a-apellido').value.trim();
+  const nacionalidad = document.getElementById('a-nac').value.trim();
+  if (!nombre || !apellido) { toast('Nombre y apellido son requeridos', 'err'); return; }
+  const r = await post('/api/autores', { nombre, apellido, nacionalidad });
+  if (r.ok) {
+    toast(`Autor "${nombre} ${apellido}" creado`);
+    document.getElementById('a-nombre').value = '';
+    document.getElementById('a-apellido').value = '';
+    document.getElementById('a-nac').value = '';
+    loadAutores();
+  } else { toast(r.error, 'err'); }
+}
+
+// ── USUARIOS ───────────────────────────────────────────────
+async function loadUsuarios() {
+  const r = await get('/api/usuarios');
+  const g = document.getElementById('usuarios-grid');
+  const list = r.ok ? r.data : [];
+  if (!list.length) { g.innerHTML = '<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">No hay usuarios</div></div>'; return; }
+  g.innerHTML = list.map(u => {
+    const ini = u.nombre.split(' ').map(n => n[0]).join('').slice(0,2);
+    return `<div class="person-card">
+      <div class="avatar amber">${ini}</div>
+      <div>
+        <div class="person-name">${u.nombre}</div>
+        <div class="person-sub">${u.email}</div>
+        <div style="margin-top:6px"><span class="badge ${u.activo ? 'badge-green' : 'badge-gray'}">${u.activo ? 'Activo' : 'Inactivo'}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function crearUsuario() {
+  const nombre = document.getElementById('u-nombre').value.trim();
+  const email  = document.getElementById('u-email').value.trim();
+  if (!nombre || !email) { toast('Nombre y email son requeridos', 'err'); return; }
+  const r = await post('/api/usuarios', { nombre, email });
+  if (r.ok) {
+    toast(`Usuario "${nombre}" creado`);
+    document.getElementById('u-nombre').value = '';
+    document.getElementById('u-email').value = '';
+    loadUsuarios(); init();
+  } else { toast(r.error, 'err'); }
+}
+
+// ── PRÉSTAMOS ──────────────────────────────────────────────
+function renderPrestamosIn(containerId, list) {
+  const el = document.getElementById(containerId);
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">No hay préstamos activos</div></div>';
+    return;
+  }
+  el.innerHTML = list.map(p => {
+    const titulo = p.libro?.titulo || '—';
+    const usuario = p.usuario?.nombre || '—';
+    const devExp = p.fecha_devolucion_esperada;
+    const esVencido = vencido(devExp);
+    return `<div class="prestamo-item">
+      <div class="prestamo-icon ${esVencido ? 'vencido' : ''}">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div class="prestamo-info">
+        <div class="prestamo-libro">${titulo}</div>
+        <div class="prestamo-usuario">${usuario}</div>
+        <div class="prestamo-dates">
+          <span>Prestado: ${p.fecha_prestamo}</span>
+          <span>Devolver: ${devExp}</span>
+          ${esVencido ? '<span class="badge badge-red" style="padding:1px 8px;font-size:11px">Vencido</span>' : '<span class="badge badge-green" style="padding:1px 8px;font-size:11px">Al día</span>'}
+        </div>
+      </div>
+      <div class="prestamo-actions">
+        <button class="btn btn-danger btn-sm" onclick="devolver(${p.id})">Devolver</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function loadPrestamos() {
+  const r = await get('/api/prestamos');
+  renderPrestamosIn('prestamos-list', r.ok ? r.data : []);
+}
+
+async function devolver(id) {
+  const r = await patch(`/api/prestamos/${id}/devolucion`);
+  if (r.ok) {
+    toast('Devolución registrada correctamente');
+    loadPrestamos(); init();
+  } else { toast(r.error, 'err'); }
+}
+
+// ── FORMULARIOS COMPLEJOS ──────────────────────────────────
+async function loadSelects() {
+  const [lr, ur] = await Promise.all([get('/api/libros'), get('/api/usuarios')]);
+  const libros = lr.ok ? (lr.data.libros || lr.data) : [];
+  const usuarios = ur.ok ? ur.data : [];
+
+  const ls = document.getElementById('p-libro');
+  ls.innerHTML = '<option value="">Selecciona un libro...</option>' +
+    libros.filter(l => l.copias_disponibles > 0)
+          .map(l => `<option value="${l.id}">${l.titulo} (${l.copias_disponibles} cop.)</option>`).join('');
+
+  const us = document.getElementById('p-usuario');
+  us.innerHTML = '<option value="">Selecciona un usuario...</option>' +
+    usuarios.map(u => `<option value="${u.id}">${u.nombre}</option>`).join('');
+}
+
+async function registrarPrestamo() {
+  const libro_id   = parseInt(document.getElementById('p-libro').value);
+  const usuario_id = parseInt(document.getElementById('p-usuario').value);
+  const dias_prestamo = parseInt(document.getElementById('p-dias').value) || 14;
+  if (!libro_id || !usuario_id) { toast('Selecciona libro y usuario', 'err'); return; }
+  const r = await post('/api/prestamos', { libro_id, usuario_id, dias_prestamo });
+  if (r.ok) {
+    toast(`Préstamo registrado correctamente`);
+    init(); loadSelects();
+  } else { toast(r.error, 'err'); }
+}
+
+async function loadAutoresCheck() {
+  const r = await get('/api/autores');
+  const cont = document.getElementById('l-autores');
+  const list = r.ok ? r.data : [];
+  if (!list.length) { cont.innerHTML = '<div class="loading">Sin autores</div>'; return; }
+  cont.innerHTML = list.map(a =>
+    `<label class="checkbox-item">
+      <input type="checkbox" value="${a.id}">
+      <span>${a.nombre} ${a.apellido}</span>
+    </label>`
+  ).join('');
+}
+
+async function registrarLibro() {
+  const titulo = document.getElementById('l-titulo').value.trim();
+  const isbn   = document.getElementById('l-isbn').value.trim();
+  const anio   = parseInt(document.getElementById('l-anio').value) || null;
+  const copias = parseInt(document.getElementById('l-copias').value) || 1;
+  if (!titulo || !isbn) { toast('Título e ISBN son requeridos', 'err'); return; }
+  const checks = [...document.querySelectorAll('#l-autores input:checked')];
+  const autores_ids = checks.map(c => parseInt(c.value));
+  const r = await post('/api/libros', { titulo, isbn, anio_publicacion: anio, copias_disponibles: copias, autores_ids });
+  if (r.ok) {
+    toast(`Libro "${titulo}" registrado`);
+    document.getElementById('l-titulo').value = '';
+    document.getElementById('l-isbn').value = '';
+    document.getElementById('l-anio').value = '';
+    document.getElementById('l-copias').value = '1';
+    document.querySelectorAll('#l-autores input').forEach(c => c.checked = false);
+    init();
+  } else { toast(r.error, 'err'); }
+}
+
+// ── Arrancar ──────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
